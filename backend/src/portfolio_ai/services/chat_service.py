@@ -1,4 +1,5 @@
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -23,30 +24,45 @@ async def stream_chat_response(
 ) -> AsyncIterator[str]:
 
     try:
-        stream = await client.chat.completions.create(
-            model=model,
-            messages=messages,
-            stream=True,
-            max_completion_tokens=1024,
-        )
+        async with asyncio.timeout(90):
 
-        async for chunk in stream:
+            stream = await client.chat.completions.create(
+                model=model,
+                messages=messages,
+                stream=True,
+                max_completion_tokens=1024,
+            )
 
-            if not chunk.choices:
-                continue
+            async for chunk in stream:
 
-            content = chunk.choices[0].delta.content
+                if not chunk.choices:
+                    continue
 
-            if content:
-                yield format_sse(
-                    "token",
-                    {"content": content},
-                )
+                content = chunk.choices[0].delta.content
+
+                if content:
+                    yield format_sse(
+                        "token",
+                        {"content": content},
+                    )
 
         yield format_sse("done", {})
 
+    except TimeoutError:
+        logger.warning("Groq response exceeded the generation timeout.")
+
+        yield format_sse(
+            "error",
+            {
+                "message": (
+                    "The response took too long. "
+                    "Please try again."
+                )
+            },
+        )
+
     except Exception:
-        logger.exception("Groq streaming request failed")
+        logger.exception("Groq streaming request failed.")
 
         yield format_sse(
             "error",
