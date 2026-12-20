@@ -1,3 +1,4 @@
+from pathlib import Path
 
 from contextlib import asynccontextmanager
 
@@ -8,15 +9,34 @@ from portfolio_ai.api.routes.chat import router as chat_router
 from portfolio_ai.core.config import get_settings
 
 
+PROFILE_PATH = Path(__file__).parent / "data" / "profile.md"
+
+
+def load_profile() -> str:
+    if not PROFILE_PATH.is_file():
+        raise FileNotFoundError(
+            f"Candidate profile not found: {PROFILE_PATH}"
+        )
+
+    profile = PROFILE_PATH.read_text(encoding="utf-8").strip()
+
+    if not profile:
+        raise ValueError("Candidate profile cannot be empty.")
+
+    return profile
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
+    profile = load_profile()
 
     async with AsyncGroq(
         api_key=settings.groq_api_key.get_secret_value(),
     ) as groq_client:
         app.state.groq_client = groq_client
         app.state.groq_model = settings.groq_model
+        app.state.profile_context = profile
 
         yield
 
@@ -27,7 +47,6 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
-
 
 app.include_router(chat_router)
 
