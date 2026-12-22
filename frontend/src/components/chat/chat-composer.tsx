@@ -55,28 +55,17 @@ export function ChatComposer({
   }
 
   function handleInputChange(event: ChangeEvent<HTMLTextAreaElement>) {
-    const value = event.target.value;
-    setInput(value);
-
+    setInput(event.target.value);
     event.target.style.height = "48px";
     event.target.style.height = `${Math.min(event.target.scrollHeight, 160)}px`;
   }
 
   return (
-    <footer className="shrink-0 bg-background px-4 pb-5 pt-3">
+    <footer className="shrink-0 px-4 pb-4 pt-3">
       <div className="mx-auto max-w-3xl">
-        {showSuggestions && (
-          <SuggestedQuestions
-            disabled={isLoading || !isHydrated}
-            onSelect={(question) => {
-              void onSendMessage(question);
-            }}
-          />
-        )}
-
         <form
           onSubmit={handleSubmit}
-          className="flex items-end gap-3 rounded-3xl border border-border px-4 py-3 shadow-sm transition focus-within:border-[#666]"
+          className="flex items-end gap-3 rounded-3xl border border-border py-1.5 pl-5 pr-2 transition focus-within:border-primary"
           style={{ backgroundColor: "var(--composer)" }}
         >
           <textarea
@@ -84,20 +73,20 @@ export function ChatComposer({
             value={input}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
-            placeholder="Ask anything"
+            placeholder="Ask about Aditya"
+            aria-label="Your question"
             rows={1}
             maxLength={4000}
             disabled={!isHydrated}
-            className="max-h-40 min-h-12 flex-1 resize-none overflow-y-auto bg-transparent py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            className="max-h-40 min-h-12 flex-1 resize-none bg-transparent py-3.5 text-sm leading-5 outline-none placeholder:text-muted-foreground"
           />
 
           {isLoading ? (
             <button
               type="button"
               onClick={onStopGeneration}
-              title="Stop generating"
               aria-label="Stop generating"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition hover:opacity-80"
+              className="mb-1.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:opacity-80"
             >
               <Square size={14} fill="currentColor" />
             </button>
@@ -105,14 +94,20 @@ export function ChatComposer({
             <button
               type="submit"
               disabled={!input.trim() || !isHydrated}
-              title="Send message"
               aria-label="Send message"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-30"
+              className="mb-1.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:opacity-80 disabled:opacity-30"
             >
               <ArrowUp size={19} />
             </button>
           )}
         </form>
+
+        {showSuggestions && (
+          <SuggestedQuestions
+            disabled={isLoading || !isHydrated}
+            onSelect={(question) => void onSendMessage(question)}
+          />
+        )}
 
         <p className="mt-3 text-center text-[11px] text-muted-foreground">
           AI can make mistakes. Verify important information.
