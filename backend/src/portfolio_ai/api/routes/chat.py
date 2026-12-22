@@ -75,11 +75,23 @@ class ChatRequest(BaseModel):
 
 
 async def enforce_chat_rate_limit(request: Request) -> None:
-    client_ip = (
-        request.client.host
-        if request.client
-        else "unknown"
-    )
+    # render specific for getting the ip
+    client_ip = request.headers.get("cf-connecting-ip")
+
+    if not client_ip:
+        forwarded_for = request.headers.get("x-forwarded-for")
+        client_ip = (
+            forwarded_for.split(",")[0].strip()
+            if forwarded_for
+            else None
+        )
+
+    if not client_ip:
+        client_ip = (
+            request.client.host
+            if request.client
+            else "unknown"
+        )
 
     limiter = request.app.state.chat_rate_limiter
 

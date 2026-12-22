@@ -35,8 +35,8 @@ RUN useradd --create-home --uid 10001 appuser
 
 USER appuser
 
-# Cloud Run uses port 8080 by default
-EXPOSE 8080
+
+EXPOSE 10000
 
 # Start FastAPI using the port provided by the hosting platform
-CMD ["sh", "-c", "exec uvicorn portfolio_ai.main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+CMD ["sh", "-c", "exec uvicorn portfolio_ai.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
