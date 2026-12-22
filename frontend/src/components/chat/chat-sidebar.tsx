@@ -88,9 +88,11 @@ export function ChatSidebar({
           </p>
 
           {!isHydrated ? (
-            <p className="px-3 text-xs text-muted-foreground">
-              Loading history...
-            </p>
+            <div className="space-y-2 px-2" aria-label="Loading history">
+              <div className="h-9 animate-pulse rounded-lg bg-muted" />
+              <div className="h-9 animate-pulse rounded-lg bg-muted opacity-75" />
+              <div className="h-9 animate-pulse rounded-lg bg-muted opacity-50" />
+            </div>
           ) : conversations.length === 0 ? (
             <p className="px-3 text-xs text-muted-foreground">
               No conversations yet.

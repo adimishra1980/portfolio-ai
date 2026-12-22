@@ -8,9 +8,12 @@ import {
 
 import { ArrowUp, Square } from "lucide-react";
 
+import { SuggestedQuestions } from "./suggested-questions";
+
 type ChatComposerProps = {
   isLoading: boolean;
   isHydrated: boolean;
+  showSuggestions: boolean;
   onSendMessage: (message: string) => Promise<boolean>;
   onStopGeneration: () => void;
 };
@@ -18,6 +21,7 @@ type ChatComposerProps = {
 export function ChatComposer({
   isLoading,
   isHydrated,
+  showSuggestions,
   onSendMessage,
   onStopGeneration,
 }: ChatComposerProps) {
@@ -61,6 +65,15 @@ export function ChatComposer({
   return (
     <footer className="shrink-0 bg-background px-4 pb-5 pt-3">
       <div className="mx-auto max-w-3xl">
+        {showSuggestions && (
+          <SuggestedQuestions
+            disabled={isLoading || !isHydrated}
+            onSelect={(question) => {
+              void onSendMessage(question);
+            }}
+          />
+        )}
+
         <form
           onSubmit={handleSubmit}
           className="flex items-end gap-3 rounded-3xl border border-border px-4 py-3 shadow-sm transition focus-within:border-[#666]"

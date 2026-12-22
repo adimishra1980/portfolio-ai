@@ -67,12 +67,14 @@ export function ChatInterface() {
           messages={messages}
           hasActiveConversation={Boolean(activeConversation)}
           isLoading={isLoading}
+          isHydrated={isHydrated}
         />
 
         <ChatComposer
           key={activeConversationId ?? "new"}
           isLoading={isLoading}
           isHydrated={isHydrated}
+          showSuggestions={isHydrated && messages.length === 0}
           onSendMessage={sendMessage}
           onStopGeneration={stopGeneration}
         />

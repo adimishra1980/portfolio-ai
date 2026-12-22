@@ -9,12 +9,14 @@ type ChatMessagesProps = {
   messages: Message[];
   hasActiveConversation: boolean;
   isLoading: boolean;
+  isHydrated: boolean;
 };
 
 export function ChatMessages({
   messages,
   hasActiveConversation,
   isLoading,
+  isHydrated,
 }: ChatMessagesProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -29,7 +31,32 @@ export function ChatMessages({
   return (
     <section className="min-h-0 flex-1 overflow-y-auto px-4">
       <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
-        {!hasActiveConversation || messages.length === 0 ? (
+        {!isHydrated ? (
+          <div
+            role="status"
+            aria-label="Loading conversation"
+            className="flex flex-col gap-8 py-8"
+          >
+            <div className="flex justify-end">
+              <div className="h-11 w-56 animate-pulse rounded-3xl bg-muted sm:w-72" />
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-full animate-pulse rounded bg-muted" />
+              <div className="h-4 w-5/6 animate-pulse rounded bg-muted" />
+            </div>
+
+            <div className="flex justify-end">
+              <div className="h-11 w-44 animate-pulse rounded-3xl bg-muted sm:w-60" />
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
+            </div>
+          </div>
+        ) : !hasActiveConversation || messages.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center pb-20">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Ask anything about Aditya.
