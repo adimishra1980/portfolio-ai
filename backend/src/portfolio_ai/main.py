@@ -3,7 +3,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from groq import AsyncGroq
 
@@ -37,10 +37,7 @@ def load_profile() -> str:
 async def lifespan(app: FastAPI):
     profile = load_profile()
 
-    # Allow at most 5 active Groq streams per process.
     app.state.chat_semaphore = asyncio.Semaphore(5)
-
-    # Rate limiter shared by requests handled by this process.
     app.state.chat_rate_limiter = InMemoryChatRateLimiter()
 
     async with AsyncGroq(
@@ -81,9 +78,37 @@ async def root():
     return {"message": "Portfolio AI is running!"}
 
 
+@app.get("/health/live")
+async def liveness():
+    return {"status": "alive"}
+
+
+@app.get("/health/ready")
+async def readiness(request: Request):
+    app_state = request.app.state
+
+    required_resources = (
+        "groq_client",
+        "groq_model",
+        "profile_context",
+        "chat_semaphore",
+        "chat_rate_limiter",
+    )
+
+    is_ready = all(
+        getattr(app_state, resource, None) is not None
+        for resource in required_resources
+    )
+
+    if not is_ready:
+        raise HTTPException(
+            status_code=503,
+            detail="Application is not ready.",
+        )
+
+    return {"status": "ready"}
+
+
 @app.get("/health")
-async def health_check(request: Request):
-    return {
-        "status": "healthy",
-        "profile_loaded": bool(request.app.state.profile_context),
-    }
+async def health(request: Request):
+    return await readiness(request)
