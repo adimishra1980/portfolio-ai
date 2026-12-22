@@ -1,3 +1,4 @@
+
 import { createParser } from "eventsource-parser";
 
 export type ChatRole = "user" | "assistant";
@@ -15,7 +16,8 @@ type StreamChatOptions = {
 };
 
 const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000"
+  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
 
 type ApiErrorBody = {
@@ -56,13 +58,17 @@ export async function streamChat({
             .join(", ") || errorMessage;
       }
     } catch {
-      // Keep the default HTTP error message.
+      // Retain the default HTTP error message.
     }
 
     throw new Error(errorMessage);
   }
 
-  if (!response.headers.get("content-type")?.includes("text/event-stream")) {
+  if (
+    !response.headers
+      .get("content-type")
+      ?.includes("text/event-stream")
+  ) {
     throw new Error("The backend did not return a streaming response.");
   }
 
@@ -71,12 +77,21 @@ export async function streamChat({
   }
 
   let streamError: string | null = null;
+  let receivedDone = false;
 
   const parser = createParser({
     onEvent(event) {
-      const payload: unknown = JSON.parse(event.data);
+      let payload: unknown;
+
+      try {
+        payload = JSON.parse(event.data);
+      } catch {
+        streamError = "The server returned an invalid stream event.";
+        return;
+      }
 
       if (!payload || typeof payload !== "object") {
+        streamError = "The server returned an invalid stream event.";
         return;
       }
 
@@ -86,6 +101,10 @@ export async function streamChat({
         if (typeof data.content === "string") {
           onToken(data.content);
         }
+      }
+
+      if (event.event === "done") {
+        receivedDone = true;
       }
 
       if (event.event === "error") {
@@ -115,7 +134,7 @@ export async function streamChat({
       }
     }
 
-    // Flush any remaining bytes from the decoder.
+    // Flush any remaining decoded bytes.
     const remaining = decoder.decode();
 
     if (remaining) {
@@ -125,6 +144,15 @@ export async function streamChat({
     if (streamError) {
       throw new Error(streamError);
     }
+
+    if (!receivedDone) {
+      throw new Error(
+        "The connection ended before the response was completed.",
+      );
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
   } finally {
     reader.releaseLock();
   }
